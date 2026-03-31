@@ -15,7 +15,7 @@ jobs:
 
       - name: Check if version needs publishing
         id: check_version
-        working-directory: ./single_bits/
+        working-directory: ./single_bit/
         run: |
           # Create temporary .npmrc file in this directory
           echo "@curbeloangles-dev:registry=https://npm.pkg.github.com/" > .npmrc
@@ -23,7 +23,7 @@ jobs:
 
           # Check if package version exists
           VERSION=$(jq -r .version package.json)
-          PKG=@curbeloangles-dev/single_bits
+          PKG=@curbeloangles-dev/single_bit
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           if npm view $PKG@$VERSION --registry=https://npm.pkg.github.com/ --silent; then
             echo "✅ Package $PKG@$VERSION already exists. Skipping tests and publish."

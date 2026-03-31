@@ -1,8 +1,16 @@
 {
-    "name": "@curbeloangles-ips/bit_cdc",
+    "name": "@curbeloangles-dev/bit_cdc",
     "version": "1.0.0",
     "author": "curbeloangles",
     "description": "Single bit CDC",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/curbeloangles-dev/CDC.git"
+    },
+    "publishConfig": {
+      "registry": "https://npm.pkg.github.com/",
+      "access": "public"
+    },
     "keywords": [
       "Single bit CDC",
       "CDC"
@@ -13,7 +21,7 @@
       "tb",
       "README.md"
     ],
-    "Dependencies": {},
+    "dependencies": {},
     "scripts": {
         "postinstall": "",
         "test": "cd tb; SIM=questa pytest -o log_cli=True test_bit_cdc.py; cd .."

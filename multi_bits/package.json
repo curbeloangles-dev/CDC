@@ -1,8 +1,16 @@
 {
-    "name": "@curbeloangles-ips/gray_cdc",
+    "name": "@curbeloangles-dev/gray_cdc",
     "version": "1.0.0",
     "author": "curbeloangles",
     "description": "Multi bits Gray CDC",
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/curbeloangles-dev/CDC.git"
+    },
+    "publishConfig": {
+      "registry": "https://npm.pkg.github.com/",
+      "access": "public"
+    },
     "keywords": [
       "Gray CDC",
       "CDC"
@@ -13,7 +21,7 @@
       "tb",
       "README.md"
     ],
-    "devDependencies": {},
+    "dependencies": {},
     "scripts": {
         "postinstall": "",
         "test": "cd tb; SIM=questa pytest -o log_cli=True test_gray_cdc.py; cd .."

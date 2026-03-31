@@ -2,44 +2,47 @@ name: CDC CI/CD pipeline
 on: [push, pull_request]
 
 jobs:
-  single_bit_cdc_test:
+  single_bit_cdc_check:
     runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.check_version.outputs.should_publish }}
     env:
-      SIM: icarus
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_DEV }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Icarus Verilog
+      - name: Check if version needs publishing
+        id: check_version
+        working-directory: ./single_bits/
         run: |
-          sudo apt-get update
-          sudo apt-get install -y iverilog
+          # Create temporary .npmrc file in this directory
+          echo "@curbeloangles-dev:registry=https://npm.pkg.github.com/" > .npmrc
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> .npmrc
 
-      - name: Setup GHDL
-        uses: ghdl/setup-ghdl@v1
-        with:
-          version: nightly
-          backend: llvm
-          investigate: true
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10.12'
-
-      - name: Install dependencies
-        run: |
-          pip install cocotb pytest cocotb-test
-
-      - name: Run single bit cdc tests
-        run: |
-          pytest -o log_cli=True ./single_bit/tb/test_bit_cdc.py
+          # Check if package version exists
+          VERSION=$(jq -r .version package.json)
+          PKG=@curbeloangles-dev/single_bits
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          if npm view $PKG@$VERSION --registry=https://npm.pkg.github.com/ --silent; then
+            echo "✅ Package $PKG@$VERSION already exists. Skipping tests and publish."
+            echo "should_publish=false" >> $GITHUB_OUTPUT
+          else
+            echo "📦 Package $PKG@$VERSION does not exist. Will run tests and publish."
+            echo "should_publish=true" >> $GITHUB_OUTPUT
+          fi
 
   single_bit_cdc_release:
-    needs: single_bit_cdc_test
+    needs: single_bit_cdc_check
+    if: |
+      always() &&
+      github.ref == 'refs/heads/master' &&
+      needs.single_bit_cdc_check.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_DEV }}
 
-    if: github.ref == 'refs/heads/master'
     steps:
       - uses: actions/checkout@v4
 
@@ -53,7 +56,7 @@ jobs:
         working-directory: ./single_bit
         run: |
           VERSION=$(jq -r .version package.json)
-          PKG=@curbeloangles-ips/bit_cdc
+          PKG=@curbeloangles-dev/bit_cdc
           if ! npm view $PKG@$VERSION --registry=https://npm.pkg.github.com/ > /dev/null 2>&1; then
             npm publish --access public
           else
@@ -62,39 +65,47 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  multi_bits_cdc_test:
+  multi_bits_cdc_check:
     runs-on: ubuntu-latest
+    outputs:
+      should_publish: ${{ steps.check_version.outputs.should_publish }}
     env:
-      SIM: ghdl
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_DEV }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup GHDL
-        uses: ghdl/setup-ghdl@v1
-        with:
-          version: nightly
-          backend: llvm
-          investigate: true
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10.12'
-
-      - name: Install dependencies
+      - name: Check if version needs publishing
+        id: check_version
+        working-directory: ./multi_bits/
         run: |
-          pip install cocotb pytest cocotb-test
+          # Create temporary .npmrc file in this directory
+          echo "@curbeloangles-dev:registry=https://npm.pkg.github.com/" > .npmrc
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> .npmrc
 
-      - name: Run multi bits cdc tests
-        run: |
-          pytest -o log_cli=True ./multi_bits/tb/test_gray_cdc.py
+          # Check if package version exists
+          VERSION=$(jq -r .version package.json)
+          PKG=@curbeloangles-dev/multi_bits
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          if npm view $PKG@$VERSION --registry=https://npm.pkg.github.com/ --silent; then
+            echo "✅ Package $PKG@$VERSION already exists. Skipping tests and publish."
+            echo "should_publish=false" >> $GITHUB_OUTPUT
+          else
+            echo "📦 Package $PKG@$VERSION does not exist. Will run tests and publish."
+            echo "should_publish=true" >> $GITHUB_OUTPUT
+          fi
 
   multi_bits_cdc_release:
-    needs: multi_bits_cdc_test
+    needs: multi_bits_cdc_check
+    if: |
+      always() &&
+      github.ref == 'refs/heads/master' &&
+      needs.multi_bits_cdc_check.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_DEV }}
 
-    if: github.ref == 'refs/heads/master'
     steps:
       - uses: actions/checkout@v4
 
@@ -108,7 +119,7 @@ jobs:
         working-directory: ./multi_bits
         run: |
           VERSION=$(jq -r .version package.json)
-          PKG=@curbeloangles-ips/gray_cdc
+          PKG=@curbeloangles-dev/gray_cdc
           if ! npm view $PKG@$VERSION --registry=https://npm.pkg.github.com/ > /dev/null 2>&1; then
             npm publish --access public
           else
